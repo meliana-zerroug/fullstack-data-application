@@ -29,6 +29,7 @@ def create_item_submit(
     disponible: Annotated[bool, Form()] = False,
 ) -> Response:
     data = {
+        "owner_id": 1,  # TODO séance 5
         "titre": titre,
         "description": description or None,
         "tarif_jour": tarif_jour,

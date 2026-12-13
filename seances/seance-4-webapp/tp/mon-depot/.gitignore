@@ -1,4 +1,13 @@
+# Secrets
+.env
+
+# Python
 __pycache__/
 *.py[cod]
-.DS_Store
 .pytest_cache/
+
+# Environnements virtuels
+.venv/
+venv/
+
+.DS_Store
