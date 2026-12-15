@@ -90,6 +90,23 @@ class ApiClient:
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": "annulee"}
         )
 
+    def finish_reservation(self, token: str | None, reservation_id: int) -> dict[str, Any]:
+        return self._send("POST", f"/reservations/{reservation_id}/terminer", token=token)
+
+    def publish_review(
+        self,
+        token: str | None,
+        reservation_id: int,
+        note: int,
+        commentaire: str | None = None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
+        )
+
 
 
 
