@@ -15,3 +15,8 @@ class AvisRead(BaseModel):
     reservation_id: int
     note: int
     commentaire: str | None
+
+
+class ReputationRead(BaseModel):
+    note_moyenne: float | None
+    nombre_avis: int

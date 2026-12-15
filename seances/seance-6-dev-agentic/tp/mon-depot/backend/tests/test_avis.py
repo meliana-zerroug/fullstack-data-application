@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -162,3 +163,63 @@ def test_ac_02_8_avis_publie_ne_peut_pas_etre_modifie_ou_supprime(
     assert avis is not None
     assert avis.note == 4
     assert avis.commentaire == "Stable"
+
+
+def test_ac_03_1_reputation_agrege_les_avis_de_tous_les_objets_du_preteur(
+    client: TestClient,
+    db: Session,
+    alice: User,
+    bob: User,
+    carol: User,
+    item_velo: Item,
+) -> None:
+    item_second = Item(
+        owner_id=alice.id,
+        titre="Deuxième objet",
+        tarif_jour=Decimal("10.00"),
+    )
+    item_autre_preteur = Item(
+        owner_id=carol.id,
+        titre="Objet de Carol",
+        tarif_jour=Decimal("10.00"),
+    )
+    db.add_all([item_second, item_autre_preteur])
+    db.flush()
+
+    for item_id, note in [
+        (item_velo.id, 5),
+        (item_velo.id, 4),
+        (item_second.id, 4),
+        (item_autre_preteur.id, 1),
+    ]:
+        reservation = Reservation(
+            item_id=item_id,
+            borrower_id=bob.id,
+            date_debut=date(2027, 3, 1),
+            date_fin=date(2027, 3, 5),
+            statut="terminee",
+        )
+        db.add(reservation)
+        db.flush()
+        db.add(Avis(reservation_id=reservation.id, note=note, commentaire="privé"))
+    db.flush()
+
+    response = client.get(f"/items/{item_velo.id}/reputation")
+
+    assert response.status_code == 200
+    assert response.json() == {"note_moyenne": 4.3, "nombre_avis": 3}
+
+
+def test_ac_03_2_sans_avis_aucune_moyenne_n_est_affichee(
+    client: TestClient, item_velo: Item
+) -> None:
+    response = client.get(f"/items/{item_velo.id}/reputation")
+
+    assert response.status_code == 200
+    assert response.json() == {"note_moyenne": None, "nombre_avis": 0}
+
+
+def test_reputation_item_absent_retourne_404(client: TestClient) -> None:
+    response = client.get("/items/999999/reputation")
+
+    assert response.status_code == 404

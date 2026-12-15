@@ -4,7 +4,7 @@ from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrou
 from app.models.avis import Avis
 from app.repositories.avis import AvisRepository
 from app.repositories.reservation import ReservationRepository
-from app.schemas.avis import AvisCreate
+from app.schemas.avis import AvisCreate, ReputationRead
 
 
 def _est_doublon_reservation(exc: IntegrityError) -> bool:
@@ -48,3 +48,14 @@ class AvisService:
                     "Un avis existe déjà pour cette réservation."
                 ) from exc
             raise
+
+    def reputation(self, item_id: int) -> ReputationRead:
+        result = self.avis.reputation_pour_item(item_id)
+        if result is None:
+            raise RessourceIntrouvable(f"Item {item_id} introuvable")
+
+        moyenne, nombre_avis = result
+        return ReputationRead(
+            note_moyenne=round(moyenne, 1) if moyenne is not None else None,
+            nombre_avis=nombre_avis,
+        )
