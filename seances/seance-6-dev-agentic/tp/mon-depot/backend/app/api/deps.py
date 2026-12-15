@@ -3,10 +3,12 @@ from typing import Annotated
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
+from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
 from app.services.item import ItemService
 from app.repositories.user import UserRepository
 from app.repositories.reservation import ReservationRepository
+from app.services.avis import AvisService
 from app.services.reservation import ReservationService
 from app.services.auth import AuthService
 import jwt
@@ -42,6 +44,14 @@ def get_reservation_service(db: DbSession) -> ReservationService:
 
 
 ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_service)]
+
+
+def get_avis_service(db: DbSession) -> AvisService:
+    return AvisService(AvisRepository(db), ReservationRepository(db))
+
+
+AvisServiceDep = Annotated[AvisService, Depends(get_avis_service)]
+
 
 def get_auth_service(db: DbSession) -> AuthService:
     return AuthService(UserRepository(db))
