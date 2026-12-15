@@ -36,6 +36,14 @@
   <tr><th>Statut</th><td>{{ "Disponible" if item.disponible else "Indisponible" }}</td></tr>
 </table>
 
+{% if reputation is defined and reputation %}
+  {% if reputation.nombre_avis > 0 %}
+    <p>Réputation du prêteur : {{ "%.1f"|format(reputation.note_moyenne) }} / 5 ({{ reputation.nombre_avis }} avis)</p>
+  {% else %}
+    <p>Aucun avis pour ce prêteur.</p>
+  {% endif %}
+{% endif %}
+
 {# --- Réservations --- #}
 <h2>Réservations</h2>
 {% if reservations is none %}

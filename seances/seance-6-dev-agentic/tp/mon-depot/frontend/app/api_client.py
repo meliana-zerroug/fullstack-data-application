@@ -63,6 +63,9 @@ class ApiClient:
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
 
+    def get_reputation(self, item_id: int) -> dict[str, Any]:
+        return self._send("GET", f"/items/{item_id}/reputation")
+
     def create_item(self, token: str | None, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", token=token, json=data)
 
