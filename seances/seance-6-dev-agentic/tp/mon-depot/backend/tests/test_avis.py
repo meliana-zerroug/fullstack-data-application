@@ -10,33 +10,6 @@ from app.models.avis import Avis
 from app.models.item import Item
 from app.models.reservation import Reservation
 from app.models.user import User
-from tests.conftest import _bearer
-
-
-@pytest.fixture
-def carol(db: Session) -> User:
-    user = User(email="carol-avis@esiee.fr", display_name="Carol", password_hash="x")
-    db.add(user)
-    db.flush()
-    return user
-
-
-@pytest.fixture
-def client_carol(client: TestClient, carol: User) -> TestClient:
-    return TestClient(client.app, headers=_bearer(carol))
-
-
-@pytest.fixture
-def reservation_de_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
-    reservation = Reservation(
-        item_id=item_velo.id,
-        borrower_id=bob.id,
-        date_debut=date(2027, 3, 1),
-        date_fin=date(2027, 3, 5),
-    )
-    db.add(reservation)
-    db.flush()
-    return reservation
 
 
 @pytest.mark.parametrize(

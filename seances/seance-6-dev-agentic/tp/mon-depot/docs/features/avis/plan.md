@@ -52,7 +52,8 @@
   - `backend/app/models/__init__.py` — enregistrer le modèle dans les métadonnées.
   - `backend/alembic/versions/<revision>_ajout_avis.py` — nouvelle migration.
 - **Changements** :
-  - Ajouter une clé étrangère vers la réservation (`ON DELETE CASCADE`), une contrainte `UNIQUE` nommée sur `reservation_id` et une contrainte `CHECK` nommée sur la note (`note BETWEEN 1 AND 5`).
+  - Ajouter une clé étrangère nommée vers la réservation (`ON DELETE CASCADE`), une contrainte `UNIQUE` nommée sur `reservation_id` et une contrainte `CHECK` nommée sur la note (`note BETWEEN 1 AND 5`).
+  - Si la migration de création d’`avis` a déjà été appliquée sans nommer sa clé étrangère, conserver cette migration intacte et créer une migration ultérieure pour nommer la contrainte existante.
   - Aucune donnée existante à migrer.
   - Relire la migration générée : elle ne contient que la création de la table `avis` (aucun `drop_column` ni `drop_table` sur une table existante), et son `downgrade()` supprime la table `avis`.
 - **Tests à écrire** : aucun critère fonctionnel livré dans cette étape.

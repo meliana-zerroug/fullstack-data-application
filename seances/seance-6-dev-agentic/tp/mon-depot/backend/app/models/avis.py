@@ -13,7 +13,12 @@ class Avis(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     reservation_id: Mapped[int] = mapped_column(
-        ForeignKey("reservations.id", ondelete="CASCADE"), nullable=False
+        ForeignKey(
+            "reservations.id",
+            ondelete="CASCADE",
+            name="fk_avis_reservation_id_reservations",
+        ),
+        nullable=False,
     )
     note: Mapped[int] = mapped_column(nullable=False)
     commentaire: Mapped[str | None] = mapped_column(String(1000))

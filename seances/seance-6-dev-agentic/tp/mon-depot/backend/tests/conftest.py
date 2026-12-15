@@ -1,4 +1,6 @@
 from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,14 +9,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_db
 from app.core.config import settings
+from app.core.security import create_access_token
 from app.main import app
 from app.models import Base
-
-from decimal import Decimal
-
-from app.core.security import create_access_token
 from app.models.item import Item
+from app.models.reservation import Reservation
 from app.models.user import User
+
 
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
@@ -43,6 +44,7 @@ def client(db: Session) -> Iterator[TestClient]:
         yield c
     app.dependency_overrides.clear()
 
+
 @pytest.fixture
 def alice(db: Session) -> User:
     user = User(email="alice@esiee.fr", display_name="Alice", password_hash="x")
@@ -60,12 +62,34 @@ def bob(db: Session) -> User:
 
 
 @pytest.fixture
+def carol(db: Session) -> User:
+    user = User(email="carol@esiee.fr", display_name="Carol", password_hash="x")
+    db.add(user)
+    db.flush()
+    return user
+
+
+@pytest.fixture
 def item_velo(db: Session, alice: User) -> Item:
     """Un vélo qui appartient à Alice."""
     item = Item(owner_id=alice.id, titre="Vélo de ville", tarif_jour=Decimal("8.50"))
     db.add(item)
     db.flush()
     return item
+
+
+@pytest.fixture
+def reservation_de_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Bob a réservé le vélo d'Alice."""
+    reservation = Reservation(
+        item_id=item_velo.id,
+        borrower_id=bob.id,
+        date_debut=date(2027, 3, 1),
+        date_fin=date(2027, 3, 5),
+    )
+    db.add(reservation)
+    db.flush()
+    return reservation
 
 
 def _bearer(user: User) -> dict[str, str]:
@@ -80,3 +104,8 @@ def client_alice(client: TestClient, alice: User) -> TestClient:
 @pytest.fixture
 def client_bob(client: TestClient, bob: User) -> TestClient:
     return TestClient(app, headers=_bearer(bob))
+
+
+@pytest.fixture
+def client_carol(client: TestClient, carol: User) -> TestClient:
+    return TestClient(app, headers=_bearer(carol))

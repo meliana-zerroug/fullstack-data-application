@@ -12,7 +12,7 @@ def _est_doublon_reservation(exc: IntegrityError) -> bool:
     diagnostic = getattr(original, "diag", None)
     if getattr(diagnostic, "constraint_name", None) == "uq_avis_reservation_id":
         return True
-    return str(original) == "UNIQUE constraint failed: avis.reservation_id"
+    return False 
 
 
 class AvisService:
