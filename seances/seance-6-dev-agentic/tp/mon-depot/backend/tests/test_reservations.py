@@ -1,0 +1,103 @@
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.main import app
+from app.models.item import Item
+from app.models.reservation import Reservation
+from app.models.user import User
+from tests.conftest import _bearer
+
+
+@pytest.fixture
+def carol(db: Session) -> User:
+    user = User(email="carol@esiee.fr", display_name="Carol", password_hash="x")
+    db.add(user)
+    db.flush()
+    return user
+
+
+@pytest.fixture
+def client_carol(client: TestClient, carol: User) -> TestClient:
+    return TestClient(app, headers=_bearer(carol))
+
+
+@pytest.fixture
+def reservation_de_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Bob a réservé le vélo d'Alice."""
+    reservation = Reservation(
+        item_id=item_velo.id,
+        borrower_id=bob.id,
+        date_debut=date(2027, 3, 1),
+        date_fin=date(2027, 3, 5),
+    )
+    db.add(reservation)
+    db.flush()
+    return reservation
+
+
+def corps(item: Item) -> dict:
+    return {"item_id": item.id, "date_debut": "2027-04-10", "date_fin": "2027-04-12"}
+
+
+ANNULER = {"statut": "annulee"}
+
+
+
+def test_anonyme_ne_peut_pas_reserver(client: TestClient, item_velo: Item) -> None:
+    assert client.post("/reservations", json=corps(item_velo)).status_code == 401
+
+
+def test_utilisateur_connecte_reserve(client_bob: TestClient, item_velo: Item, bob: User) -> None:
+    response = client_bob.post("/reservations", json=corps(item_velo))
+    assert response.status_code == 201
+    assert response.json()["borrower_id"] == bob.id
+    assert response.json()["statut"] == "active"
+
+
+def test_dates_a_l_envers(client_bob: TestClient, item_velo: Item) -> None:
+    mauvaises_dates = {"item_id": item_velo.id, "date_debut": "2027-04-12", "date_fin": "2027-04-10"}
+    assert client_bob.post("/reservations", json=mauvaises_dates).status_code == 422
+
+
+
+def test_anonyme_ne_peut_pas_lister(client: TestClient) -> None:
+    assert client.get("/reservations").status_code == 401
+
+
+def test_utilisateur_connecte_peut_lister(client_bob: TestClient) -> None:
+    assert client_bob.get("/reservations").status_code == 200
+
+
+
+def test_anonyme_ne_peut_pas_annuler(client: TestClient, reservation_de_bob: Reservation) -> None:
+    response = client.patch(f"/reservations/{reservation_de_bob.id}", json=ANNULER)
+    assert response.status_code == 401
+
+
+def test_emprunteur_peut_annuler(client_bob: TestClient, reservation_de_bob: Reservation) -> None:
+    response = client_bob.patch(f"/reservations/{reservation_de_bob.id}", json=ANNULER)
+    assert response.status_code == 200
+    assert response.json()["statut"] == "annulee"
+
+
+def test_proprietaire_de_l_objet_peut_annuler(
+    client_alice: TestClient, reservation_de_bob: Reservation
+) -> None:
+    response = client_alice.patch(f"/reservations/{reservation_de_bob.id}", json=ANNULER)
+    assert response.status_code == 200
+
+
+def test_autre_utilisateur_ne_peut_pas_annuler(
+    client_carol: TestClient, reservation_de_bob: Reservation
+) -> None:
+    response = client_carol.patch(f"/reservations/{reservation_de_bob.id}", json=ANNULER)
+    assert response.status_code == 403
+
+
+def test_annuler_deux_fois(client_bob: TestClient, reservation_de_bob: Reservation) -> None:
+    url = f"/reservations/{reservation_de_bob.id}"
+    assert client_bob.patch(url, json=ANNULER).status_code == 200
+    assert client_bob.patch(url, json=ANNULER).status_code == 409
