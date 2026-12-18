@@ -43,3 +43,12 @@ def update_reservation(
     reservation_id: int = Path(ge=1),
 ) -> Reservation:
     return service.annuler(reservation_id, current_user_id=current_user.id)
+
+
+@router.post("/{reservation_id}/terminer", response_model=ReservationRead)
+def finish_reservation(
+    current_user: CurrentUser,
+    service: ReservationServiceDep,
+    reservation_id: int = Path(ge=1),
+) -> Reservation:
+    return service.terminer(reservation_id, current_user_id=current_user.id)

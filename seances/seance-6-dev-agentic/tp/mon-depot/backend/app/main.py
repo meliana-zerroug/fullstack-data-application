@@ -9,11 +9,12 @@ from app.core.exceptions import (
     RessourceIntrouvable,
 )
 
-from app.routers import auth, items, reservations
+from app.routers import avis, auth, items, reservations
 
 app = FastAPI(title="GearShare API", version="0.2.0")
 app.include_router(items.router)
 app.include_router(reservations.router)
+app.include_router(avis.router)
 app.include_router(auth.router)
 
 STATUS_PAR_EXCEPTION: dict[type[DomainError], int] = {

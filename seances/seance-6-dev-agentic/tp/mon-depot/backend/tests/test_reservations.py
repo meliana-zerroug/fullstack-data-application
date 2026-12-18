@@ -2,40 +2,10 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from app.main import app
 from app.models.item import Item
 from app.models.reservation import Reservation
 from app.models.user import User
-from tests.conftest import _bearer
-
-
-@pytest.fixture
-def carol(db: Session) -> User:
-    user = User(email="carol@esiee.fr", display_name="Carol", password_hash="x")
-    db.add(user)
-    db.flush()
-    return user
-
-
-@pytest.fixture
-def client_carol(client: TestClient, carol: User) -> TestClient:
-    return TestClient(app, headers=_bearer(carol))
-
-
-@pytest.fixture
-def reservation_de_bob(db: Session, item_velo: Item, bob: User) -> Reservation:
-    """Bob a réservé le vélo d'Alice."""
-    reservation = Reservation(
-        item_id=item_velo.id,
-        borrower_id=bob.id,
-        date_debut=date(2027, 3, 1),
-        date_fin=date(2027, 3, 5),
-    )
-    db.add(reservation)
-    db.flush()
-    return reservation
 
 
 def corps(item: Item) -> dict:
@@ -101,3 +71,54 @@ def test_annuler_deux_fois(client_bob: TestClient, reservation_de_bob: Reservati
     url = f"/reservations/{reservation_de_bob.id}"
     assert client_bob.patch(url, json=ANNULER).status_code == 200
     assert client_bob.patch(url, json=ANNULER).status_code == 409
+
+
+def test_ac_01_1_proprietaire_termine_reservation_active(
+    client_alice: TestClient, reservation_de_bob: Reservation
+) -> None:
+    response = client_alice.post(f"/reservations/{reservation_de_bob.id}/terminer")
+
+    assert response.status_code == 200
+    assert response.json()["statut"] == "terminee"
+
+
+def test_ac_01_2_anonyme_ne_peut_pas_terminer(
+    client: TestClient, reservation_de_bob: Reservation
+) -> None:
+    response = client.post(f"/reservations/{reservation_de_bob.id}/terminer")
+
+    assert response.status_code == 401
+    assert reservation_de_bob.statut == "active"
+
+
+def test_ac_01_3_emprunteur_et_autre_utilisateur_ne_peuvent_pas_terminer(
+    client_bob: TestClient,
+    client_carol: TestClient,
+    reservation_de_bob: Reservation,
+) -> None:
+    url = f"/reservations/{reservation_de_bob.id}/terminer"
+
+    assert client_bob.post(url).status_code == 403
+    assert client_carol.post(url).status_code == 403
+    assert reservation_de_bob.statut == "active"
+
+
+@pytest.mark.parametrize("statut", ["annulee", "terminee"])
+def test_ac_01_4_reservation_annulee_ou_terminee_reste_inchangee(
+    client_alice: TestClient, reservation_de_bob: Reservation, statut: str
+) -> None:
+    reservation_de_bob.statut = statut
+
+    response = client_alice.post(f"/reservations/{reservation_de_bob.id}/terminer")
+
+    assert response.status_code == 409
+    assert reservation_de_bob.statut == statut
+
+
+def test_ac_01_5_reservation_absente_ne_modifie_aucune_donnee(
+    client_alice: TestClient, reservation_de_bob: Reservation
+) -> None:
+    response = client_alice.post("/reservations/999999/terminer")
+
+    assert response.status_code == 404
+    assert reservation_de_bob.statut == "active"

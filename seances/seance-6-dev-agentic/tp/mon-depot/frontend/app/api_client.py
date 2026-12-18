@@ -63,6 +63,9 @@ class ApiClient:
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
 
+    def get_reputation(self, item_id: int) -> dict[str, Any]:
+        return self._send("GET", f"/items/{item_id}/reputation")
+
     def create_item(self, token: str | None, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", token=token, json=data)
 
@@ -88,6 +91,23 @@ class ApiClient:
     def cancel_reservation(self, token: str | None, reservation_id: int) -> dict[str, Any]:
         return self._send(
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": "annulee"}
+        )
+
+    def finish_reservation(self, token: str | None, reservation_id: int) -> dict[str, Any]:
+        return self._send("POST", f"/reservations/{reservation_id}/terminer", token=token)
+
+    def publish_review(
+        self,
+        token: str | None,
+        reservation_id: int,
+        note: int,
+        commentaire: str | None = None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
         )
 
 

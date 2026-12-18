@@ -48,3 +48,12 @@ class ReservationService:
             raise ConflitReservation("Seule une réservation active peut être annulée.")
         reservation.statut = "annulee"
         return self.reservations.add(reservation)
+
+    def terminer(self, reservation_id: int, current_user_id: int) -> Reservation:
+        reservation = self.obtenir(reservation_id)
+        if reservation.item.owner_id != current_user_id:
+            raise AccesRefuse("Seul le propriétaire de l'objet peut terminer cette réservation.")
+        if reservation.statut != "active":
+            raise ConflitReservation("Seule une réservation active peut être terminée.")
+        reservation.statut = "terminee"
+        return self.reservations.add(reservation)
